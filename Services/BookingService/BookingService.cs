@@ -1,4 +1,5 @@
 ﻿using EventBookingSystem.Data;
+using EventBookingSystem.DTOs.Booking;
 using EventBookingSystem.Model;
 using EventBookingSystem.Services.NotificationService;
 using Microsoft.EntityFrameworkCore;
@@ -133,6 +134,20 @@ namespace EventBookingSystem.Services.BookingService
             }
 
             await transaction.CommitAsync();
+        }
+
+        public async Task<List<MyBookingDto>> GetMyBookingsAsync(int userId)
+        {
+            return await _context.Bookings
+                .Where(b => b.EmployeeId == userId)
+                .Select(b => new MyBookingDto
+                {
+                    EventId = b.EventId,
+                    Title = b.Event.Title,
+                    EventDateTime = b.Event.EventDateTime,
+                    Status = b.Status
+                })
+                .ToListAsync();
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using EventBookingSystem.Dtos;
 using EventBookingSystem.DTOs.Auth;
+using EventBookingSystem.Model;
 using EventBookingSystem.Services.AuthService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +19,9 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
-    // ADMIN creates employee
+    // =========================================================
+    // ADMIN → CREATE EMPLOYEE
+    // =========================================================
     [Authorize(Roles = "ADMIN")]
     [HttpPost("create-employee")]
     public async Task<IActionResult> CreateEmployee(CreateEmployeeDto dto)
@@ -28,9 +31,17 @@ public class AuthController : ControllerBase
             dto.Email,
             dto.Department);
 
-        return Ok(new { user.UserId, user.Email });
+        return Ok(new
+        {
+            user.UserId,
+            user.Email,
+            user.Department
+        });
     }
 
+    // =========================================================
+    // LOGIN
+    // =========================================================
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequestDto dto)
@@ -39,15 +50,54 @@ public class AuthController : ControllerBase
         return Ok(response);
     }
 
+    // =========================================================
+    // CHANGE PASSWORD (FIRST LOGIN / NORMAL)
+    // =========================================================
     [Authorize(Roles = "Employee")]
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword(ChangePasswordDto dto)
     {
-        // Extract user id from JWT
         var userId = int.Parse(
             User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         await _authService.ChangePasswordAsync(userId, dto);
-        return Ok("Password updated");
+
+        return Ok("Password updated successfully");
+    }
+
+    // =========================================================
+    // GET LOGGED-IN USER PROFILE (⭐ IMPORTANT FOR FRONTEND)
+    // =========================================================
+    [Authorize]
+    [HttpGet("me")]
+    public IActionResult Me()
+    {
+        var userId = int.Parse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        var Name = 
+            User.FindFirstValue(ClaimTypes.Name)!;
+
+        var email =
+            User.FindFirstValue(ClaimTypes.Email)!;
+
+        var role =
+            User.FindFirstValue(ClaimTypes.Role)!;
+
+        var department = Enum.Parse<Department>(
+            User.FindFirst("department")!.Value);
+
+        //var isFirstLogin =
+        //    bool.Parse(User.FindFirst("isFirstLogin")!.Value);
+
+        return Ok(new UserProfileDto
+        {
+            UserId = userId,
+            Name = Name,
+            Email = email,
+            Role = role,
+            Department = department,
+            //IsFirstLogin = isFirstLogin
+        });
     }
 }

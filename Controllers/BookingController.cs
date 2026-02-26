@@ -1,4 +1,5 @@
-﻿using EventBookingSystem.Services.BookingService;
+﻿using EventBookingSystem.DTOs.Booking;
+using EventBookingSystem.Services.BookingService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -51,6 +52,17 @@ namespace EventBookingSystem.Controllers
                 userId, eventId);
 
             return Ok("Booking cancelled");
+        }
+
+        [HttpGet("my")]
+        public async Task<ActionResult<List<MyBookingDto>>> GetMyBookings()
+        {
+            var userId = int.Parse(
+                User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var bookings = await _bookingService.GetMyBookingsAsync(userId);
+
+            return Ok(bookings);
         }
     }
 }
